@@ -1,0 +1,6 @@
+{
+  "name": "Rajwada Band & Melam",
+  "description": "Book royal brass wedding bands, traditional Nadaswaram Mangala Melam, and Dhol-Tasha mela troupes with instant quotes and online order tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

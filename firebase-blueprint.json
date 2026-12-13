@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "Order": {
+      "title": "BookingOrder",
+      "description": "A customer inquiry and booking request for SONAY B SPY Band or Baja services.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9-]+$",
+          "description": "Human-readable booking reference code."
+        },
+        "customerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Authenticated Firebase UID of the customer."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Full name of the customer or event coordinator."
+        },
+        "customerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Contact email address of the customer."
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s()]+$",
+          "description": "Primary mobile or WhatsApp contact number."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "City where the event takes place."
+        },
+        "venueAddress": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Venue name, function hall, or procession starting point."
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "Wedding Baraat",
+            "Reception & Engagement",
+            "Festival & Procession",
+            "Birthday & Family Event",
+            "Corporate & All Events"
+          ],
+          "description": "Category of celebration or event."
+        },
+        "ensembleTier": {
+          "type": "string",
+          "enum": ["band", "baja"],
+          "description": "Strictly separate selection: Band or Baja."
+        },
+        "packageName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "description": "Name of the selected Band or Baja option."
+        },
+        "musicianCount": {
+          "type": "integer",
+          "description": "Number of performing artists requested (1 to 101)."
+        },
+        "durationHours": {
+          "type": "integer",
+          "description": "Booking performance duration in hours (1 to 12)."
+        },
+        "eventDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Scheduled event date in YYYY-MM-DD format."
+        },
+        "addOns": {
+          "type": "array",
+          "description": "Optional ceremonial add-ons such as Mashal lights or Chhatri umbrellas (max 6)."
+        },
+        "pricingBasis": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 60,
+          "description": "Event-based custom pricing basis."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Special song requests, dress color preferences, or route notes."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "dispatched", "completed", "cancelled"],
+          "description": "Lifecycle status of the booking order."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the booking order was submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the booking order was last updated."
+        }
+      },
+      "required": [
+        "orderCode",
+        "customerUid",
+        "customerName",
+        "customerEmail",
+        "customerPhone",
+        "city",
+        "venueAddress",
+        "eventType",
+        "ensembleTier",
+        "packageName",
+        "musicianCount",
+        "durationHours",
+        "eventDate",
+        "addOns",
+        "pricingBasis",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized business manager allowed to review and confirm all booking orders.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer Band or Baja booking requests isolated per customer and accessible to verified business admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Verified business owner and manager UIDs for the Order Desk."
+    }
+  }
+}

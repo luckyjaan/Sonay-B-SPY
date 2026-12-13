@@ -1,0 +1,118 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == '9505514611a@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderCode', 'customerUid', 'customerName', 'customerEmail',
+          'customerPhone', 'city', 'venueAddress', 'eventType',
+          'ensembleTier', 'packageName', 'musicianCount', 'durationHours',
+          'eventDate', 'addOns', 'pricingBasis', 'notes',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderCode', 'customerUid', 'customerName', 'customerEmail',
+          'customerPhone', 'city', 'venueAddress', 'eventType',
+          'ensembleTier', 'packageName', 'musicianCount', 'durationHours',
+          'eventDate', 'addOns', 'pricingBasis', 'notes',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderCode is string && data.orderCode.size() >= 6 && data.orderCode.size() <= 24 && data.orderCode.matches('^[A-Z0-9-]+$') &&
+        data.customerUid is string && isValidId(data.customerUid) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80 &&
+        data.customerEmail is string && data.customerEmail.size() >= 5 && data.customerEmail.size() <= 120 &&
+        data.customerPhone is string && data.customerPhone.size() >= 10 && data.customerPhone.size() <= 20 && data.customerPhone.matches('^[0-9+\\-\\s()]+$') &&
+        data.city is string && data.city.size() >= 2 && data.city.size() <= 60 &&
+        data.venueAddress is string && data.venueAddress.size() >= 3 && data.venueAddress.size() <= 200 &&
+        data.eventType in ['Wedding Baraat', 'Reception & Engagement', 'Festival & Procession', 'Birthday & Family Event', 'Corporate & All Events'] &&
+        data.ensembleTier in ['band', 'baja'] &&
+        data.packageName is string && data.packageName.size() >= 3 && data.packageName.size() <= 80 &&
+        data.musicianCount is int && data.musicianCount >= 1 && data.musicianCount <= 101 &&
+        data.durationHours is int && data.durationHours >= 1 && data.durationHours <= 12 &&
+        data.eventDate is string && data.eventDate.size() == 10 && data.eventDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.addOns is list && data.addOns.size() <= 6 && (data.addOns.size() == 0 || (data.addOns[0] is string && data.addOns[0].size() <= 80)) &&
+        data.pricingBasis is string && data.pricingBasis.size() >= 3 && data.pricingBasis.size() <= 60 &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.status in ['pending', 'confirmed', 'dispatched', 'completed', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['email', 'addedAt']) &&
+        data.keys().hasOnly(['email', 'addedAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.addedAt is timestamp;
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (
+        existing().customerUid == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().customerUid == request.auth.uid || isAdmin()
+      );
+      allow create: if isSignedIn() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().customerUid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().customerUid == existing().customerUid &&
+        incoming().orderCode == existing().orderCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+          ) || (
+            existing().customerUid == request.auth.uid &&
+            existing().status == 'pending' &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().addedAt == request.time;
+      allow update: if isAdmin() && isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().addedAt == existing().addedAt;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+  }
+}
